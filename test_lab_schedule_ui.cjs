@@ -1,0 +1,10 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const ctx=vm.createContext({Date,state:{semester:{start:'2026-08-03',end:'2026-12-19'}},esc:String,fmt:String});
+vm.runInContext(fs.readFileSync('lab_schedule.js','utf8'),ctx);
+assert.equal(vm.runInContext("scheduleDate('2026-01-01')",ctx),'2026-08-03');
+assert.equal(vm.runInContext("scheduleDate('2027-01-01')",ctx),'2026-12-19');
+const html=vm.runInContext("scheduleCell([{id:9,title:'Algoritmos',professor:'Ana',course:'ADS',lab:2,slots:[1,2]}],2,1)",ctx);
+assert(html.includes('Algoritmos')&&html.includes('Ana')&&html.includes('ADS'));
+assert(!vm.runInContext("scheduleCell([{title:'Outra sala',lab:3,slots:[1]}],2,1)",ctx).includes('Outra sala'));
+assert(!vm.runInContext("scheduleCell([{title:'Outro tempo',lab:2,slots:[3]}],2,1)",ctx).includes('Outro tempo'));
+console.log('Grade diária: data limitada e células por laboratório/tempo OK');

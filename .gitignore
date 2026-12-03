@@ -1,0 +1,55 @@
+__pycache__/
+*.db
+*.db-journal
+server*.log
+
+# Bases locais, arquivos auxiliares SQLite, backups e chaves.
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.cdti-backup
+*.vault-key
+*.vault-key.*
+backups/
+
+# Dependências, configuração privada e ferramentas locais.
+.venv/
+venv/
+node_modules/
+.tools/
+.env
+.env.*
+!.env.example
+
+# Dados recebidos, relatórios e evidências da instalação.
+.codex-attachments/
+.codex-remote-attachments/
+importacao/
+outputs/
+fixtures/
+docs/superpowers/
+*.log
+*.lnk
+*.xls
+*.xlsm
+*.xlsx
+!excel_assets/*.xlsx
+*.csv
+*.txt
+!requirements.txt
+!requirements-dev.txt
+!docs/exemplos/*.csv
+!docs/exemplos/*.txt
+preview-*.png
+.before-*.sha256
+.status-investigation.json
+
+# Arquivos temporários do sistema/editor.
+*.pyc
+*.pyo
+.pytest_cache/
+.DS_Store
+Thumbs.db
+desktop.ini

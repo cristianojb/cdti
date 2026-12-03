@@ -1,0 +1,3 @@
+# Dependências de execução nas versões verificadas neste projeto.
+cryptography==50.0.2
+XlsxWriter==3.2.9

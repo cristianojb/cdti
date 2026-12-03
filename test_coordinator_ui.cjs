@@ -1,0 +1,10 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const context=vm.createContext({section:'Coordenador',state:{user:{id:4,name:'Carla',role:'coordenador'},courses:[{id:1,name:'ADS',coordinator:'Carla'},{id:2,name:'Outro',coordinator:'Outro'}]},esc:String});
+vm.runInContext(fs.readFileSync('admin.js','utf8'),context);
+assert(vm.runInContext("adminActions({id:1,name:'ADS'},'courses')",context).includes('data-action="edit"'));
+assert(!vm.runInContext("adminActions({id:2,name:'Outro'},'courses')",context).includes('data-action="edit"'));
+assert(!vm.runInContext("adminActions({id:1,name:'ADS'},'courses')",context).includes('data-action="delete"'));
+assert(vm.runInContext("adminActions({id:9,name:'Web',course:1},'subjects')",context).includes('data-action="edit"'));
+assert(!vm.runInContext("adminActions({id:10,name:'Outro',course:2},'subjects')",context).includes('data-action="edit"'));
+context.state.user.role='tecnico';assert(vm.runInContext("adminActions({id:2,name:'Outro'},'courses')",context).includes('data-action="edit"'));
+console.log('Ações por papel e coordenação: OK');

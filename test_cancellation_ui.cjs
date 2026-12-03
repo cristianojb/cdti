@@ -1,0 +1,10 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const ctx=vm.createContext({state:{user:{id:3,role:'professor'}},staff:()=>false,esc:String});vm.runInContext(fs.readFileSync('teacher.js','utf8'),ctx);
+ctx.row={id:9,owner:3,status:'Aprovada'};
+assert(vm.runInContext('cancellationControl(row)',ctx).includes('Desfazer reserva'));
+ctx.row.owner=4;assert.equal(vm.runInContext('cancellationControl(row)',ctx),'');
+ctx.row.owner=3;ctx.row.cancellation_status='Pendente';assert(!vm.runInContext('cancellationControl(row)',ctx).includes('data-cancellation='));assert(vm.runInContext('cancellationControl(row)',ctx).includes('aguarda'));
+ctx.staff=()=>true;assert(vm.runInContext('cancellationControl(row)',ctx).includes('Aceitar retirada'));
+ctx.row.status='Reserva desfeita';assert(vm.runInContext('cancellationControl(row)',ctx).includes('Reserva desfeita'));
+assert(vm.runInContext("requestMatchesFilter(row,'Reservas desfeitas')",ctx));
+console.log('Retirada: ações por autoria/papel/estado e filtro de histórico OK');
