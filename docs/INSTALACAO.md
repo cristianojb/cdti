@@ -34,18 +34,11 @@ Os scripts PowerShell são específicos do Windows. Não há configuração de s
 
 ## Primeiro acesso
 
-Abra [http://localhost:8080](http://localhost:8080). Em uma base vazia, preencha a senha inicial do administrador e os tempos de aula por período.
+Abra [http://localhost:8080](http://localhost:8080). Em uma base vazia, defina a senha do administrador e configure o ano, o número, as datas e os tempos de aula do primeiro semestre.
 
-O instalador atual cria um ambiente demonstrativo, com cursos, disciplinas e laboratórios fictícios, além destas contas:
+A instalação cria somente a conta **`admin`**, com a senha que você informou. Não existem senhas provisórias públicas nem criação automática de professores, técnicos, coordenadores, cursos, disciplinas ou espaços. Depois do primeiro acesso, cadastre os dados reais pelas telas administrativas.
 
-| Login | Senha inicial |
-| --- | --- |
-| `admin` | Definida na instalação |
-| `professor` | `prof123` |
-| `tecnico` | `tec123` |
-| `coordenador` | `coord123` |
-
-Essas credenciais são exemplos públicos do instalador, não credenciais de uma instalação já utilizada. Antes de usar dados reais, altere as senhas e ajuste ou remova os exemplos pela administração. Não execute scripts históricos de limpeza/importação sem revisar suas operações.
+Instalações já existentes mantêm seus usuários e dados; atualizar o código não redefine senhas nem remove cadastros.
 
 ## Configuração por ambiente
 

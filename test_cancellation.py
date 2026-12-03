@@ -1,6 +1,6 @@
 import unittest,tempfile
 from pathlib import Path
-from app import Store
+from test_support import Store
 class CancellationTest(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.s=Store(Path(self.tmp.name)/'db');self.s.setup('admin123')

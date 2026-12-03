@@ -1,6 +1,7 @@
 import unittest,tempfile,json
 from pathlib import Path
-from app import Store,SLOTS
+from test_support import Store
+from app import SLOTS
 from importacao.apply_import import apply
 
 class ImportTest(unittest.TestCase):

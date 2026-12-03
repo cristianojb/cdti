@@ -1,7 +1,7 @@
 import unittest, tempfile
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
-from app import Store
+from test_support import Store
 
 class CreatedTest(unittest.TestCase):
     def test_creation_persists_and_decisions_do_not_change_it(self):

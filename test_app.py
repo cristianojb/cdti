@@ -1,6 +1,6 @@
 import unittest, tempfile
 from pathlib import Path
-from app import Store
+from test_support import Store
 
 class ReservationsTest(unittest.TestCase):
     def setUp(self):

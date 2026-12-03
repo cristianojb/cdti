@@ -40,7 +40,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-Acesse [http://localhost:8080](http://localhost:8080). Na primeira abertura de uma base vazia, defina a senha do administrador e a grade de horários. O instalador atual também cria dados e contas de demonstração; veja o [primeiro acesso](docs/INSTALACAO.md#primeiro-acesso).
+Acesse [http://localhost:8080](http://localhost:8080). Na primeira abertura de uma base vazia, defina a senha do administrador e a grade de horários. O instalador cria apenas o administrador com login `admin`, sem contas ou cadastros de demonstração; veja o [primeiro acesso](docs/INSTALACAO.md#primeiro-acesso).
 
 O arquivo `cdti.db` é criado localmente. **Não envie a base utilizada pela instituição para o GitHub.** A estrutura é criada e atualizada ao iniciar, sem exigir um banco preenchido no repositório.
 

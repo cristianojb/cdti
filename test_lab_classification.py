@@ -1,6 +1,6 @@
 import unittest,tempfile
 from pathlib import Path
-from app import Store
+from test_support import Store
 from lab_classification import import_labs
 class LabClassificationTest(unittest.TestCase):
  def test_classification_preserves_existing_and_is_idempotent(self):

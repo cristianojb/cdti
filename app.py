@@ -141,19 +141,22 @@ class Store:
             try:
                 with c: yield c
             finally: c.close()
-    def setup(self,p,timetable=None):
+    def setup(self,p,timetable=None,semester=None):
         h=password(p)
+        from semester_timetable import validate_timetable
+        timetable=validate_timetable(timetable)
+        try:
+            year=int(str(semester['year']));term=int(str(semester['semester']))
+            start=date.fromisoformat(semester['start']);end=date.fromisoformat(semester['end'])
+        except (KeyError,TypeError,ValueError):raise ValueError('Informe o ano, o semestre e as datas do primeiro semestre.')
+        if not 1900<=year<=9999 or term not in (1,2) or start>end or (end-start).days>366:raise ValueError('Informe um semestre válido e datas em um intervalo máximo de um ano.')
         with self.db() as c:
+            c.execute('BEGIN IMMEDIATE')
             if c.execute('SELECT count(*) FROM users').fetchone()[0]: raise ValueError('Instalação já concluída.')
-            c.executemany('INSERT INTO users(name,login,role,hash) VALUES(?,?,?,?)', [('Administrador','admin','admin',h),('Bruno • TI','tecnico','tecnico',password('tec123')),('Ana Martins','professor','professor',password('prof123')),('Carla Souza','coordenador','coordenador',password('coord123'))])
-            c.execute("INSERT INTO settings VALUES(1,'2026-08-03','2026-12-19')")
-            c.executemany('INSERT INTO courses(id,name,coordinator,coordinator_id) VALUES(?,?,?,?)',[(1,'Análise e Desenvolvimento de Sistemas','Carla Souza',4),(2,'Gestão Empresarial','Carla Souza',4)])
-            c.executemany('INSERT INTO subjects(id,name,course,professor,weekday,slots) VALUES(?,?,?,?,?,?)',[(1,'Programação Web',1,3,0,'[1,2]'),(2,'Banco de Dados',1,3,2,'[7,8,9]'),(3,'Informática Aplicada',2,3,4,'[3,4]')])
-            c.executemany('INSERT INTO labs(id,name,capacity,abbreviation,display_order) VALUES(?,?,?,?,?)',[(1,'Laboratório 01',30,'01',1),(2,'Laboratório 02',25,'02',2),(3,'Laboratório 03',40,'03',3)])
-            from subject_metadata import ensure_subject_metadata
-            ensure_subject_metadata(c)
-            from course_metadata import ensure_course_metadata
-            ensure_course_metadata(c)
+            admin_id=c.execute("INSERT INTO users(name,login,role,hash,base_role,abbreviation) VALUES('Administrador','admin','admin',?,'admin','ADM')",(h,)).lastrowid
+            c.execute('INSERT INTO settings(id,start,end) VALUES(1,?,?)',(start.isoformat(),end.isoformat()))
+            semester_id=c.execute('INSERT INTO semesters(name,year,semester,start,end) VALUES(?,?,?,?,?)',(f'{year}S{term}',year,term,start.isoformat(),end.isoformat())).lastrowid
+            c.execute('INSERT INTO semester_selection(id,semester_id) VALUES(1,?)',(semester_id,))
             from user_metadata import ensure_user_metadata
             ensure_user_metadata(c)
             ensure_course_rooms(c)
@@ -165,10 +168,8 @@ class Store:
             ensure_space_registry(c)
             from coordinator_roles import ensure_coordination
             ensure_coordination(c)
-            if timetable is not None:
-                from semester_timetable import change_timetable
-                semester_id=c.execute('SELECT semester_id FROM semester_selection WHERE id=1').fetchone()[0]
-                change_timetable(c,semester_id,timetable,True,1)
+            from semester_timetable import change_timetable
+            change_timetable(c,semester_id,timetable,True,admin_id)
     def user(self,uid):
         with self.db() as c:
             u=c.execute('SELECT id,name,login,role,base_role,abbreviation,must_change_password,active,semester_id,batch_pending FROM users WHERE id=?',(uid,)).fetchone()
@@ -645,7 +646,7 @@ class Handler(BaseHTTPRequestHandler):
             size=int(self.headers.get('Content-Length',0))
             if size>(28*1024*1024 if self.path=='/api/restore' else 2*1024*1024 if self.path in ('/api/labs-csv','/api/academic-csv') else 100000): raise ValueError('Pedido muito grande.')
             p=json.loads(self.rfile.read(size) or '{}')
-            if self.path=='/api/setup': store.setup(p.get('password',''),p.get('timetable')); return self.respond(200,{'ok':True})
+            if self.path=='/api/setup': store.setup(p.get('password',''),p.get('timetable'),p.get('semester')); return self.respond(200,{'ok':True})
             if self.path=='/api/login':
                 u=store.login(p.get('login',''),p.get('password','')); token=secrets.token_urlsafe(32); sessions[token]=u['id']; return self.respond(200,u,'session='+token+'; HttpOnly; SameSite=Strict; Path=/')
             uid=self.uid(allow_password_change=self.path in ['/api/change-password','/api/logout'])

@@ -7,7 +7,7 @@ from contextlib import closing
 _bootstrap=tempfile.TemporaryDirectory()
 _previous=os.environ.get('CDTI_DB')
 os.environ['CDTI_DB']=str(Path(_bootstrap.name)/'bootstrap.db')
-from app import Store
+from test_support import Store
 from backup_ops import export_backup,restore_backup
 if _previous is None:os.environ.pop('CDTI_DB',None)
 else:os.environ['CDTI_DB']=_previous

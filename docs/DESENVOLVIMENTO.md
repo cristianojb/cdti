@@ -16,7 +16,7 @@ Não utilize o banco operacional para testes. O módulo `app.py` instancia `Stor
 
 ## Verificação
 
-Os testes de backend usam `unittest`; vários criam bancos temporários e usam `test_backup` como inicialização isolada. Ainda assim, defina explicitamente uma base descartável ao executar testes que importam a aplicação:
+Os dados fictícios de testes ficam em `test_support.py`, sem participação na instalação HTTP. Os testes de backend usam `unittest`; vários criam bancos temporários e usam `test_backup` como inicialização isolada. Ainda assim, defina explicitamente uma base descartável ao executar testes que importam a aplicação:
 
 ```powershell
 $env:CDTI_DB = Join-Path ([IO.Path]::GetTempPath()) ('cdti-testes-' + [guid]::NewGuid().ToString('N') + '.db')

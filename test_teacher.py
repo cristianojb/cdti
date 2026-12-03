@@ -1,6 +1,6 @@
 import unittest, tempfile, json
 from pathlib import Path
-from app import Store, password
+from test_support import Store, password
 
 class TeacherTest(unittest.TestCase):
     def setUp(self):
