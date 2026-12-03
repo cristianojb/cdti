@@ -40,6 +40,7 @@ docs/superpowers/
 *.txt
 !requirements.txt
 !requirements-dev.txt
+!requirements-build.txt
 !docs/exemplos/*.csv
 !docs/exemplos/*.txt
 preview-*.png
@@ -53,3 +54,8 @@ preview-*.png
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Executáveis e artefatos de compilação são publicados nas Releases.
+build/
+dist/
+*.exe

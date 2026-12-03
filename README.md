@@ -32,6 +32,8 @@ O servidor pode ser executado em um computador da instituição e acessado pelo 
 
 ## Começar
 
+Para instalar no Windows sem Python, baixe o executável na página de [Releases](https://github.com/cristianojb/cdti/releases) e siga o [guia do instalador](docs/INSTALADOR-WINDOWS.md). Os comandos abaixo são para executar a partir do código-fonte.
+
 Use **Python 3.12** para reproduzir o ambiente em que esta versão foi verificada. No PowerShell, dentro da pasta do projeto:
 
 ```powershell
@@ -49,6 +51,7 @@ O arquivo `cdti.db` é criado localmente. **Não envie a base utilizada pela ins
 | Documento | Conteúdo |
 | --- | --- |
 | [Instalação e operação](docs/INSTALACAO.md) | Dependências, execução, rede local, início automático e diagnóstico |
+| [Instalador Windows](docs/INSTALADOR-WINDOWS.md) | Instalação pelo executável, atualização, dados e compilação |
 | [Guia de uso e regras](docs/GUIA-DE-USO.md) | Perfis, consultas, reservas, semestres e importações |
 | [Arquitetura](docs/ARQUITETURA.md) | Fluxo da aplicação, módulos, dados e principais rotas |
 | [Backup e segurança](docs/BACKUP-E-SEGURANCA.md) | Exportação, restauração, cofres e dados locais |
