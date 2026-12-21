@@ -4,7 +4,7 @@ const navigation=appSource.split('\n').filter(line=>/^(let refreshSequence|async
 async function scenario(status,section,tab){
  const old={user:{id:3,role:'professor'},subjects:[{id:1,professor:3}],requests:[{id:9,subject:1,status:'Pendente'}]};
  const fresh={...old,requests:[{id:9,subject:1,status}]};
- const ctx=vm.createContext({state:old,section:'Reservas',tab:'Pedidos de reserva',staff:()=>false,api:async()=>fresh,notify:()=>{},renders:[]});
+ const ctx=vm.createContext({document:{addEventListener(){}},classroomConsultActive:()=>false,coordinatorLabConsultActive:()=>false,state:old,section:'Reservas',tab:'Pedidos de reserva',staff:()=>false,api:async()=>fresh,notify:()=>{},renders:[]});
  vm.runInContext(fs.readFileSync('teacher.js','utf8'),ctx);
  vm.runInContext('function render(){renders.push(latestSubjectStatus(state.requests,1))}',ctx);
  vm.runInContext(navigation,ctx);
@@ -17,7 +17,7 @@ async function scenario(status,section,tab){
  await scenario('Aprovada','Disciplinas');
  await scenario('Rejeitada',null,'Pedidos de reserva');
  const waiting=[];
- const ctx=vm.createContext({state:{user:{id:3,role:'professor'},requests:[]},section:'Reservas',tab:'Pedidos de reserva',staff:()=>false,api:()=>new Promise(resolve=>waiting.push(resolve)),notify:()=>{},render:()=>{}});
+ const ctx=vm.createContext({document:{addEventListener(){}},classroomConsultActive:()=>false,coordinatorLabConsultActive:()=>false,state:{user:{id:3,role:'professor'},requests:[]},section:'Reservas',tab:'Pedidos de reserva',staff:()=>false,api:()=>new Promise(resolve=>waiting.push(resolve)),notify:()=>{},render:()=>{}});
  vm.runInContext(fs.readFileSync('teacher.js','utf8'),ctx);vm.runInContext(navigation,ctx);
  const first=ctx.changeSection('Disciplinas');const second=ctx.changeTab('Visão geral');
  waiting[1]({user:{id:3,role:'professor'},requests:[{id:9,status:'Aprovada'}]});await second;

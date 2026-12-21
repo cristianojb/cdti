@@ -3,7 +3,6 @@ from contextlib import contextmanager
 from pathlib import Path
 from datetime import date, timedelta
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from http.cookies import SimpleCookie
 from urllib.parse import urlparse,parse_qs
 
 ROOT=Path(__file__).parent
@@ -13,6 +12,7 @@ from subject_reservation_ops import SubjectReservationConflict
 from lab_types import apply_lab_colors,ensure_lab_types
 from lab_order import ensure_lab_order,ordered_labs
 from request_notes import ensure_request_notes,request_notes
+from tab_sessions import issue_session,authenticated_session,revoke_user_sessions,valid_tab_id
 from course_rooms import ensure_course_rooms
 from space_registry import ensure_space_registry
 from semester_timetable import ensure_timetables,timetable_catalog
@@ -571,7 +571,7 @@ class Handler(BaseHTTPRequestHandler):
             route=urlparse(self.path).path
             try:
                 with store.db() as c: installed=bool(c.execute('SELECT count(*) FROM users').fetchone()[0])
-                if self.path=='/api/status': return self.respond(200,{'installed':installed,'multiple_exception_labs':True,'classroom_registry':True,'password_vault':True,'coordinator_withdrawal_only':True,'course_coordinator_roles':True,'request_programs_notes':True,'labs_csv':True,'academic_csv':True,'complete_spaces_only':True,'saved_schedule_abbreviations':True})
+                if self.path=='/api/status': return self.respond(200,{'installed':installed,'multiple_exception_labs':True,'classroom_registry':True,'password_vault':True,'coordinator_withdrawal_only':True,'course_coordinator_roles':True,'request_programs_notes':True,'labs_csv':True,'academic_csv':True,'complete_spaces_only':True,'saved_schedule_abbreviations':True,'tab_scoped_auth':True})
                 uid=self.uid(allow_password_change=route=='/api/state')
                 if self.path=='/api/backup':
                     if store.user(uid)['role']!='admin':raise PermissionError('Apenas o administrador pode gerar backups.')
@@ -632,11 +632,13 @@ class Handler(BaseHTTPRequestHandler):
             except PermissionError as e: return self.respond(401,{'error':str(e)})
             except ValueError as e:return self.respond(400,{'error':str(e)})
         asset_path=urlparse(self.path).path
-        if asset_path not in ['/','/app.js','/admin.js','/teacher.js','/lab_schedule.js','/vault.js','/academic_csv.js','/style.css']: self.send_error(404); return
-        file=ROOT/('index.html' if asset_path=='/' else asset_path[1:]); self.send_response(200); self.send_header('Content-Type',{'html':'text/html','js':'text/javascript','css':'text/css'}[file.suffix[1:]]+'; charset=utf-8'); self.send_header('Cache-Control','no-store, max-age=0'); self.end_headers(); self.wfile.write(file.read_bytes())
+        if asset_path not in ['/','/app.js','/tab_auth.js','/admin.js','/teacher.js','/lab_schedule.js','/vault.js','/academic_csv.js','/style.css']: self.send_error(404); return
+        file=ROOT/('index.html' if asset_path=='/' else asset_path[1:]); self.send_response(200); self.send_header('Content-Type',{'html':'text/html','js':'text/javascript','css':'text/css'}[file.suffix[1:]]+'; charset=utf-8'); self.send_header('Cache-Control','no-store, max-age=0')
+        if asset_path=='/':self.send_header('Set-Cookie','session=; Max-Age=0; Path=/')
+        self.end_headers(); self.wfile.write(file.read_bytes())
     def uid(self,allow_password_change=False):
-        cookie=SimpleCookie(); cookie.load(self.headers.get('Cookie','')); token=cookie.get('session'); uid=sessions.get(token.value if token else '')
-        if not uid: raise PermissionError('Entre para continuar.')
+        token,record=authenticated_session(sessions,self.headers)
+        uid=record.user_id
         if not allow_password_change and store.user(uid)['must_change_password']:raise PermissionError('Altere sua senha temporária antes de acessar o sistema.')
         return uid
     @synchronized_request
@@ -648,7 +650,14 @@ class Handler(BaseHTTPRequestHandler):
             p=json.loads(self.rfile.read(size) or '{}')
             if self.path=='/api/setup': store.setup(p.get('password',''),p.get('timetable'),p.get('semester')); return self.respond(200,{'ok':True})
             if self.path=='/api/login':
-                u=store.login(p.get('login',''),p.get('password','')); token=secrets.token_urlsafe(32); sessions[token]=u['id']; return self.respond(200,u,'session='+token+'; HttpOnly; SameSite=Strict; Path=/')
+                tab=self.headers.get('X-CDTI-Tab','')
+                if not valid_tab_id(tab):raise ValueError('Atualize a página para entrar nesta aba.')
+                u=store.login(p.get('login',''),p.get('password',''))
+                # Trocar a conta nesta aba revoga somente a credencial anterior dela.
+                try:previous,_=authenticated_session(sessions,self.headers);sessions.pop(previous,None)
+                except PermissionError:pass
+                token=issue_session(sessions,u['id'],tab)
+                return self.respond(200,{**u,'session_token':token},'session=; Max-Age=0; Path=/')
             uid=self.uid(allow_password_change=self.path in ['/api/change-password','/api/logout'])
             if self.path=='/api/restore':
                 if store.user(uid)['role']!='admin':raise PermissionError('Apenas o administrador pode restaurar backups.')
@@ -672,12 +681,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/delete-semester':
                 from semester_ops import delete_semester
                 result=delete_semester(store,uid,p)
-                for token in [token for token,owner in sessions.items() if owner in result['deleted_users']]:sessions.pop(token,None)
+                for user_id in result['deleted_users']:revoke_user_sessions(sessions,user_id)
                 return self.respond(200,result)
             if self.path=='/api/change-password':
                 store.change_password(uid,p)
-                cookie=SimpleCookie();cookie.load(self.headers.get('Cookie',''));active=cookie.get('session')
-                for token in [token for token,owner in sessions.items() if owner==uid and token!=(active.value if active else '')]:sessions.pop(token,None)
+                active,_=authenticated_session(sessions,self.headers)
+                revoke_user_sessions(sessions,uid,except_token=active)
                 return self.respond(200,{'ok':True})
             if self.path=='/api/labs-csv':
                 from lab_csv import import_lab_csv
@@ -693,10 +702,11 @@ class Handler(BaseHTTPRequestHandler):
                 result=manage(store,uid,p)
                 target=result.pop('invalidate_user',None)
                 if target:
-                    for token in [t for t,v in sessions.items() if v==target]: sessions.pop(token,None)
+                    revoke_user_sessions(sessions,target)
                 return self.respond(200,result)
             if self.path=='/api/logout':
-                for t in [t for t,v in sessions.items() if v==uid]: sessions.pop(t,None)
+                active,_=authenticated_session(sessions,self.headers)
+                sessions.pop(active,None)
                 return self.respond(200,{'ok':True},'session=; Max-Age=0; Path=/')
             if self.path=='/api/requests-batch': return self.respond(201,store.request_batch(uid,p))
             if self.path=='/api/requests': return self.respond(201,store.request(uid,p))

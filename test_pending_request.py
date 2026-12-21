@@ -34,13 +34,14 @@ class PendingRequestTest(unittest.TestCase):
         from urllib.request import Request,urlopen
         from urllib.error import HTTPError
         old_store,old_sessions=app.store,app.sessions
-        app.store=self.store;app.sessions={'admin':1,'tecnico':2,'professor':3}
+        from tab_sessions import TabSession
+        app.store=self.store;app.sessions={role:TabSession(uid,'t'*32) for role,uid in [('admin',1),('tecnico',2),('professor',3)]}
         with self.store.db() as c:c.execute('UPDATE users SET must_change_password=0 WHERE id=2')
         server=app.ThreadingHTTPServer(('127.0.0.1',0),app.Handler)
         worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
         original=self.store.request(3,{'kind':'avulsa','title':'Original','dates':['2026-08-03'],'slots':[1]})
         before=len(self.store.requests(1));payload={'id':original['id'],'confirmed':True,'kind':'avulsa','title':'Editada via HTTP','dates':['2026-08-04'],'slots':[2]}
-        def post(role):return urlopen(Request('http://127.0.0.1:'+str(server.server_port)+'/api/edit-request',data=json.dumps(payload).encode(),headers={'Cookie':'session='+role,'Content-Type':'application/json'}))
+        def post(role):return urlopen(Request('http://127.0.0.1:'+str(server.server_port)+'/api/edit-request',data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+role,'X-CDTI-Tab':'t'*32,'Content-Type':'application/json'}))
         try:
             with self.assertRaises(HTTPError) as denied:post('professor')
             self.assertEqual(denied.exception.code,403)

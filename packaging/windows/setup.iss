@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 [Setup]
 #ifdef IsolatedTest
@@ -42,6 +42,8 @@ Source: "..\..\dist\CDTI\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdi
 Source: "manage-install.ps1"; Flags: dontcopy
 Source: "manage-install.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\docs\INSTALADOR-WINDOWS.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\docs\AUTENTICACAO-POR-ABA.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\CHANGELOG.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 #ifndef IsolatedTest

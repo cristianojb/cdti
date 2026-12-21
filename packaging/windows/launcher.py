@@ -7,7 +7,7 @@ import sys
 import traceback
 import webbrowser
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 
 
 def options(argv=None):
@@ -31,7 +31,7 @@ def main(argv=None):
         import sqlite3
         # __file__ aponta para _internal/packaging/windows no pacote congelado.
         resource_root = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[2]))
-        assets = ['index.html','style.css','app.js','admin.js','teacher.js','lab_schedule.js','vault.js','academic_csv.js','excel_assets/navigation-controls.xlsx']
+        assets = ['index.html','style.css','tab_auth.js','app.js','admin.js','teacher.js','lab_schedule.js','vault.js','academic_csv.js','excel_assets/navigation-controls.xlsx']
         missing = [asset for asset in assets if not (resource_root / asset).is_file()]
         result = dict(version=VERSION,missing=missing,sqlite=sqlite3.sqlite_version,cryptography=cryptography.__version__,xlsxwriter=xlsxwriter.__version__)
         args.self_check.write_text(json.dumps(result,ensure_ascii=False), encoding='utf-8')

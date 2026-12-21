@@ -12,7 +12,7 @@ class CoordinatorRequestsTest(unittest.TestCase):
             current = c.execute('SELECT semester_id FROM semester_selection').fetchone()[0]
             other = c.execute('SELECT id FROM semesters WHERE id<>?', (current,)).fetchone()[0]
             # Course 2 belongs to Carla; course 1 is deliberately unrelated.
-            c.execute("UPDATE courses SET coordinator='Outro coordenador' WHERE id=1")
+            c.execute("UPDATE courses SET coordinator=NULL,coordinator_id=NULL WHERE id=1")
             result = []
             for subject, owner, requester, status, semester in [
                 (3, 3, 3, 'Pendente', current),
@@ -48,7 +48,7 @@ class CoordinatorRequestsTest(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.store.requests(4, other, coordinated=True)
         with self.store.db() as c:
-            c.execute("UPDATE courses SET coordinator='Outro coordenador'")
+            c.execute("UPDATE courses SET coordinator=NULL,coordinator_id=NULL")
         self.assertEqual(self.store.requests(4, coordinated=True), [])
 
     def test_state_has_separate_readonly_collection(self):
@@ -57,13 +57,14 @@ class CoordinatorRequestsTest(unittest.TestCase):
         from urllib.request import Request, urlopen
         ids = self.seed()
         old_store, old_sessions = app.store, app.sessions
-        app.store, app.sessions = self.store, {'coordinator': 4, 'professor': 3}
+        from tab_sessions import TabSession
+        app.store, app.sessions = self.store, {'coordinator': TabSession(4,'c'*32), 'professor': TabSession(3,'p'*32)}
         server = app.ThreadingHTTPServer(('127.0.0.1', 0), app.Handler)
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
             def state(token):
-                with urlopen(Request('http://127.0.0.1:'+str(server.server_port)+'/api/state', headers={'Cookie': 'session='+token})) as response:
+                with urlopen(Request('http://127.0.0.1:'+str(server.server_port)+'/api/state', headers={'Authorization':'Bearer '+token,'X-CDTI-Tab':('c' if token=='coordinator' else 'p')*32})) as response:
                     return json.load(response)
             data = state('coordinator')
             self.assertEqual({r['id'] for r in data['coordinated_requests']}, set(ids[:3]))

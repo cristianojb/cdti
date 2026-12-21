@@ -39,7 +39,9 @@ Não copie uma base SQLite em uso com uma operação simples de arquivo como se 
 ## Autenticação e permissões
 
 - As senhas de login são armazenadas como hashes scrypt com salt individual.
-- A sessão utiliza token aleatório e cookie `HttpOnly`, com `SameSite=Strict`.
+- Cada aba utiliza token aleatório próprio e identificador exigidos nos cabeçalhos da API. O cookie antigo não autentica mais o usuário.
+- A retomada em recarga utiliza `sessionStorage`; não há credencial de login em `localStorage`. [Veja comportamento e limites de duplicação/restauração](AUTENTICACAO-POR-ABA.md).
+- Nova aba pede autenticação e logout afeta somente a sessão atual. Não há timeout por inatividade.
 - Sessões ficam em memória e são perdidas ao reiniciar o servidor.
 - Senha temporária definida pela equipe exige troca no próximo acesso.
 - Usuários de lote com dados obrigatórios pendentes não podem entrar.
@@ -57,6 +59,6 @@ O modelo `excel_assets/navigation-controls.xlsx` é um recurso do código e deve
 
 ## Limitações para publicação na internet
 
-O servidor fornecido usa HTTP simples e a biblioteca padrão do Python. O cookie não é configurado como `Secure`, não há expiração temporal geral de sessão nem limitação geral de tentativas de login. A verificação de origem das requisições considera HTTP.
+O servidor fornecido usa HTTP simples e a biblioteca padrão do Python. As credenciais da API precisam de proteção de transporte em redes não confiáveis. O token da aba é acessível ao JavaScript da própria origem, o que exige prevenção de XSS; ele não tem a proteção `HttpOnly` de um cookie. Não há expiração temporal geral de sessão nem limitação geral de tentativas de login. A verificação de origem das requisições considera HTTP.
 
 Portanto, colocar um proxy HTTPS à frente, sozinho, não torna essa versão pronta para exposição pública. Uma implantação desse tipo exige revisão de autenticação, sessões, verificação de origem/proxy, certificados, operação e proteção dos dados. O uso previsto por esta documentação é em máquina local ou rede interna controlada.

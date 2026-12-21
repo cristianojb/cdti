@@ -4,6 +4,8 @@ Sistema web para gestão de laboratórios, salas de aula e reservas em um ambien
 
 O servidor pode ser executado em um computador da instituição e acessado pelo navegador de outras máquinas na rede local. Não depende do Codex para funcionar quando instalado com Python e as dependências do projeto.
 
+**Versão atual: 1.1.0.** [Baixar instalador Windows x64](https://github.com/cristianojb/cdti/releases/download/v1.1.0/CDTI-Instalador-1.1.0-windows-x64.exe) · [Alterações da versão](CHANGELOG.md).
+
 ## Funcionalidades
 
 - Consulta diária de ocupação, com espaços nas linhas e tempos de aula nas colunas.
@@ -25,7 +27,7 @@ O servidor pode ser executado em um computador da instituição e acessado pelo 
 | Interface | HTML, CSS e JavaScript, sem framework de frontend |
 | Servidor | Python, `http.server.ThreadingHTTPServer` e API JSON |
 | Persistência | SQLite, acessado com `sqlite3` |
-| Autenticação | Senhas com salt e scrypt; sessões em memória e cookie HTTP |
+| Autenticação | Senhas com salt e scrypt; sessões independentes por aba, autorizadas por cabeçalhos |
 | Cofres | Criptografia Fernet, da biblioteca `cryptography` |
 | Exportação | `XlsxWriter` e modelo de controles em `excel_assets/` |
 | Inicialização no Windows | PowerShell e Agendador de Tarefas |
@@ -55,6 +57,7 @@ O arquivo `cdti.db` é criado localmente. **Não envie a base utilizada pela ins
 | [Guia de uso e regras](docs/GUIA-DE-USO.md) | Perfis, consultas, reservas, semestres e importações |
 | [Arquitetura](docs/ARQUITETURA.md) | Fluxo da aplicação, módulos, dados e principais rotas |
 | [Backup e segurança](docs/BACKUP-E-SEGURANCA.md) | Exportação, restauração, cofres e dados locais |
+| [Autenticação por aba](docs/AUTENTICACAO-POR-ABA.md) | Login separado, recarga, duplicação e limites dos navegadores |
 | [Desenvolvimento](docs/DESENVOLVIMENTO.md) | Testes isolados, manutenção e preparação para o GitHub |
 
 ## Organização do projeto

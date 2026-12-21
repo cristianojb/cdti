@@ -4,12 +4,12 @@
 
 ## Instalação para uso
 
-Baixe `CDTI-Instalador-1.0.0-windows-x64.exe` na página de [Releases](https://github.com/cristianojb/cdti/releases). O instalador inclui Python, bibliotecas, interface e o modelo Excel; não é necessário instalar Python, Git ou Codex na máquina de destino.
+Baixe `CDTI-Instalador-1.1.0-windows-x64.exe` na página de [Releases](https://github.com/cristianojb/cdti/releases). O instalador inclui Python, bibliotecas, interface e o modelo Excel; não é necessário instalar Python, Git ou Codex na máquina de destino.
 
 Requisitos: Windows 10/11 de 64 bits, navegador e uma conta com permissão de administrador para instalar. O executável desta versão não tem certificado de assinatura digital; o Windows pode solicitar confirmação de sua procedência. O arquivo `SHA256SUMS` da Release permite conferir o download:
 
 ```powershell
-Get-FileHash .\CDTI-Instalador-1.0.0-windows-x64.exe -Algorithm SHA256
+Get-FileHash .\CDTI-Instalador-1.1.0-windows-x64.exe -Algorithm SHA256
 ```
 
 1. Execute o instalador e aceite a solicitação do Windows.
@@ -20,6 +20,14 @@ Get-FileHash .\CDTI-Instalador-1.0.0-windows-x64.exe -Algorithm SHA256
 O instalador registra a tarefa **CDTI Server**, executada como **LOCAL SERVICE** na inicialização do Windows. Assim, o servidor pode funcionar antes do login e continuar depois de sair da conta do Windows. Também cria uma regra de firewall para a porta 8080, limitada à sub-rede local.
 
 Em outro computador da mesma rede, utilize `http://NOME-DO-SERVIDOR:8080` ou o IP. O nome depende da resolução de nomes da rede.
+
+## Atualização para a versão 1.1.0
+
+Esta versão introduz [login independente por aba](AUTENTICACAO-POR-ABA.md). Cada aba exige autenticação própria; atualizar a página mantém seu login, e sair de uma aba não desconecta as demais. Não foi acrescentado limite de inatividade.
+
+Depois de instalar sobre a versão anterior, atualize as páginas abertas com F5 e entre novamente em cada aba. O cookie de sessão antigo não é aceito pelas APIs. Banco, cadastros, reservas e senhas são preservados.
+
+Os cenários comuns de cópia e restauração foram verificados em Chrome e Edge. A detecção depende dos sinais fornecidos pelo navegador; situações especiais podem ser indistinguíveis de recarga. Consulte os [limites conhecidos](AUTENTICACAO-POR-ABA.md#limites-conhecidos) e o [histórico de alterações](../CHANGELOG.md).
 
 ## Programa e dados separados
 

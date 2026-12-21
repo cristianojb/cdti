@@ -37,7 +37,7 @@ function sortAcademicCatalog(data){
  if(Array.isArray(data.users))data.users=[...data.users].sort(compareUsers);
  return data;
 }
-async function api(path,data){if(data?.programs_notes&&!(await api('status')).request_programs_notes)throw Error('O campo Programas pedidos e observações está aguardando a atualização do serviço. Tente novamente após a ativação.');if(path==='state'&&adminSemesterId!==null&&state?.user.role==='admin')path+='?semester_id='+adminSemesterId;let r=await fetch('/api/'+path,{method:data?'POST':'GET',cache:'no-store',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});let j=await r.json();if(!r.ok){const error=Error(j.error);error.status=r.status;error.conflicts=j.conflicts;error.canCreateException=j.can_create_exception;error.canAdjustWeekly=j.can_adjust_weekly;error.blocking=j.blocking;error.affectedRequests=j.affected_requests;throw error;}if(j.user?.role==='admin'&&j.view_semester_id!=null)adminSemesterId=j.view_semester_id;if(['semesters','activate-semester'].includes(path))adminSemesterId=null;return sortAcademicCatalog(j)}
+async function api(path,data){if(data?.programs_notes&&!(await api('status')).request_programs_notes)throw Error('O campo Programas pedidos e observações está aguardando a atualização do serviço. Tente novamente após a ativação.');if(path==='state'&&adminSemesterId!==null&&state?.user.role==='admin')path+='?semester_id='+adminSemesterId;let r=await CDTITabAuth.fetch('/api/'+path,{method:data?'POST':'GET',cache:'no-store',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});let j=await r.json();CDTITabAuth.assertCurrent(r);if(!r.ok){const error=Error(j.error);error.status=r.status;error.conflicts=j.conflicts;error.canCreateException=j.can_create_exception;error.canAdjustWeekly=j.can_adjust_weekly;error.blocking=j.blocking;error.affectedRequests=j.affected_requests;throw error;}if(path==='login'){CDTITabAuth.accept(j.session_token);delete j.session_token}if(['logout','restore'].includes(path))CDTITabAuth.clear();if(j.user?.role==='admin'&&j.view_semester_id!=null)adminSemesterId=j.view_semester_id;if(['semesters','activate-semester'].includes(path))adminSemesterId=null;return sortAcademicCatalog(j)}
 function notify(s){const el=document.querySelector('#toast');el.textContent=s;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',5000)}
 function error(s){document.querySelector('#error').innerHTML=`<div class="error" role="alert">${esc(s)}</div>`}
 const navigationStorageKey='cdti-navigation-v1';
@@ -68,8 +68,10 @@ async function restoreNavigation(){
  if(staff()&&state.semesters?.some(row=>row.id===saved.labScheduleSemesterId))labScheduleSemesterId=saved.labScheduleSemesterId;
 }
 window.addEventListener('pagehide',saveNavigation);
-async function init(){try{let status=await api('status');if(!status.installed)return auth(true);try{state=await api('state');await restoreNavigation();render()}catch{auth(false)}}catch(e){app.textContent=e.message}}
+window.addEventListener('cdti-tab-reset',()=>{state=null;auth(false)});
+async function init(){try{await CDTITabAuth.ready();let status=await api('status');if(!status.tab_scoped_auth){app.textContent='O serviço está sendo atualizado. Atualize a página em instantes.';return}if(!status.installed)return auth(true);try{state=await api('state');await restoreNavigation();render()}catch{auth(false)}}catch(e){app.textContent=e.message}}
 function auth(setup){
+ CDTITabAuth.clear();
  requestProgramsNotes='';try{sessionStorage.removeItem(navigationStorageKey)}catch{}adminSemesterId=null;
  const today=new Date();
  const firstSemester=setup?`<h3>Primeiro semestre</h3><div class="grid"><label>Ano<input name="year" type="number" min="1900" max="9999" value="${today.getFullYear()}" required></label><label>Semestre<select name="term" required><option value="1" ${today.getMonth()<6?'selected':''}>1</option><option value="2" ${today.getMonth()>=6?'selected':''}>2</option></select></label><label>Data de início<input name="start" type="date" required></label><label>Data de término<input name="end" type="date" required></label></div>`:'';
@@ -330,7 +332,7 @@ function requiredPasswordChange(){
 }
 
 async function downloadSystemBackup(prefix='backup-completo'){
- const response=await fetch('/api/backup',{cache:'no-store'});
+ const response=await CDTITabAuth.fetch('/api/backup',{cache:'no-store'});
  if(!response.ok){const error=await response.json();throw Error(error.error||'Não foi possível gerar o backup.')}
  const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download=prefix+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.cdti-backup';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);

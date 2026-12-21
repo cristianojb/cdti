@@ -1,12 +1,16 @@
 """Verificação HTTP exclusiva do servidor de QA isolado na porta 8081."""
-import urllib.request, urllib.error, http.cookiejar, json
+import urllib.request, urllib.error, json, secrets
 
 BASE='http://localhost:8081/api/'
 def client(login,password):
-    c=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    c=urllib.request.build_opener();tab=secrets.token_hex(16);credential=''
     def call(path,data=None):
-        req=urllib.request.Request(BASE+path,data=json.dumps(data).encode() if data is not None else None,headers={'Content-Type':'application/json'})
-        return json.load(c.open(req))
+        nonlocal credential
+        req=urllib.request.Request(BASE+path,data=json.dumps(data).encode() if data is not None else None,headers={'Content-Type':'application/json','X-CDTI-Tab':tab,**({'Authorization':'Bearer '+credential} if credential else {})})
+        result=json.load(c.open(req))
+        if path=='login':credential=result.pop('session_token')
+        if path in ('logout','restore'):credential=''
+        return result
     call('login',{'login':login,'password':password})
     return call
 

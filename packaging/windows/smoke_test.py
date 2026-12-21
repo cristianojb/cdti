@@ -2,7 +2,7 @@
 import argparse
 import base64
 from contextlib import closing
-import http.cookiejar
+import secrets
 import json
 from pathlib import Path
 import socket
@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import time
 import urllib.request
+import urllib.error
 from io import BytesIO
 from zipfile import ZipFile
 
@@ -25,12 +26,17 @@ def run(executable):
             sock.bind(('127.0.0.1',0));port = sock.getsockname()[1]
         base = f'http://127.0.0.1:{port}/api/'
         data = root / 'dados'
-        client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        client = urllib.request.build_opener()
+        tab=secrets.token_hex(16);credential=''
         def api(route,payload=None):
-            request=urllib.request.Request(base+route,data=json.dumps(payload).encode() if payload is not None else None,headers={'Content-Type':'application/json'})
+            nonlocal credential
+            request=urllib.request.Request(base+route,data=json.dumps(payload).encode() if payload is not None else None,headers={'Content-Type':'application/json','X-CDTI-Tab':tab,**({'Authorization':'Bearer '+credential} if credential else {})})
             with client.open(request,timeout=20) as response:
                 body=response.read()
-                return json.loads(body) if response.headers.get_content_type()=='application/json' else body
+                result=json.loads(body) if response.headers.get_content_type()=='application/json' else body
+                if route=='login':credential=result.pop('session_token')
+                if route in ('logout','restore'):credential=''
+                return result
         def start():
             process=subprocess.Popen([str(executable),'--serve','--data-dir',str(data),'--port',str(port)])
             for _ in range(100):
@@ -43,10 +49,16 @@ def run(executable):
             raise RuntimeError('Tempo de inicialização excedido.')
         process=start()
         try:
-            assert not api('status')['installed']
-            with client.open(f'http://127.0.0.1:{port}/',timeout=10) as response:assert b'/app.js?v=' in response.read()
+            status=api('status');assert not status['installed'] and status['tab_scoped_auth']
+            with client.open(f'http://127.0.0.1:{port}/',timeout=10) as response:
+                html=response.read();assert b'/app.js?v=' in html and b'/tab_auth.js?v=' in html
+            with client.open(f'http://127.0.0.1:{port}/tab_auth.js',timeout=10) as response:assert b'cdti-tab-auth-v1' in response.read()
             api('setup',dict(password='inicial123',semester=dict(year=2027,semester=1,start='2027-02-01',end='2027-06-30'),timetable={'Manhã':[dict(start='07:10',end='07:55')],'Tarde':[],'Noite':[dict(start='18:45',end='19:35')]}))
             api('login',dict(login='admin',password='inicial123'))
+            try:
+                client.open(urllib.request.Request(base+'state',headers={'Cookie':'session=credencial-antiga'}),timeout=10)
+            except urllib.error.HTTPError as error:assert error.code==401
+            else:raise AssertionError('Cookie antigo não pode autorizar a API.')
             state=api('state');assert len(state['users'])==1 and not state['subjects'] and not state['spaces']
             api('admin',dict(action='create',entity='labs',name='Laboratório do teste',abbreviation='901',capacity=30,category='Sala ambiente',is_classroom=False))
             api('password-vault',dict(action='create',name='Cofre de teste',password='segredo-ficticio',notes='Teste do executável'))
@@ -67,7 +79,7 @@ def run(executable):
             api('login',dict(login='admin',password='inicial123'))
             assert len(api('state')['spaces'])==1
             check_vault()
-            print(json.dumps(dict(result='OK',version=metadata['version'],checks=['recursos','instalação limpa','login admin','cadastro laboratório','criptografia dos cofres','exportação Excel','backup/restauração','persistência após reinício']),ensure_ascii=False))
+            print(json.dumps(dict(result='OK',version=metadata['version'],checks=['recursos e autenticação por aba','instalação limpa','login admin','cookie antigo rejeitado','cadastro laboratório','criptografia dos cofres','exportação Excel','backup/restauração','persistência após reinício']),ensure_ascii=False))
         finally:
             if process.poll() is None:process.terminate();process.wait(timeout=10)
 

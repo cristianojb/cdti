@@ -251,7 +251,7 @@ async function labSchedule(options={}){
    excelButton.disabled=true;excelButton.textContent='Gerando Excel…';
    try{
     const id=semesterConsult?labScheduleSemesterId:state.user.role==='admin'?semester.id:state.semester.semester_id;
-    const response=await fetch('/api/export-lab-schedule?semester_id='+id+'&date='+encodeURIComponent(day)+'&context='+(semesterConsult?'semester-consult':'current'),{cache:'no-store'});
+    const response=await CDTITabAuth.fetch('/api/export-lab-schedule?semester_id='+id+'&date='+encodeURIComponent(day)+'&context='+(semesterConsult?'semester-consult':'current'),{cache:'no-store'});
     if(!response.ok){const result=await response.json();throw Error(result.error||'Não foi possível gerar o Excel.')}
     const blob=await response.blob(),url=URL.createObjectURL(blob),anchor=document.createElement('a');
     anchor.href=url;anchor.download=response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]||'Reservas.xlsx';

@@ -27,6 +27,7 @@ As operações de escrita usam transações e mecanismos de sincronização do p
 | Arquivos | Responsabilidade |
 | --- | --- |
 | `app.py` | Entrada HTTP, sessões, `Store`, solicitações, aprovação e retirada |
+| `tab_sessions.py`, `tab_auth.js` | Credenciais por aba, validação de cabeçalhos e retomada controlada em recarga |
 | `admin_ops.py`, `subject_creation.py` | Cadastros, permissões, referências e criação de disciplina |
 | `coordinator_roles.py` | Coordenação derivada dos cursos e tipo anterior do usuário |
 | `subject_reservation_ops.py`, `pending_request_ops.py` | Edição e consequências sobre pedidos/reservas |

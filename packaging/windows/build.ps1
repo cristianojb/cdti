@@ -1,7 +1,7 @@
 param(
     [string]$Python = 'python',
     [Parameter(Mandatory=$true)][string]$Iscc,
-    [string]$Version = '1.0.0',
+    [string]$Version = '1.1.0',
     [switch]$IsolatedTest
 )
 $ErrorActionPreference = 'Stop'
@@ -17,8 +17,10 @@ try {
     & $Iscc @arguments 'packaging\windows\setup.iss'
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao gerar o instalador.' }
     $release = Join-Path $root 'dist\release'
-    Get-ChildItem -LiteralPath $release -Filter '*.exe' | Where-Object Name -notlike '*Teste*' | ForEach-Object {
-        $digest = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-        ($digest + '  ' + $_.Name) | Set-Content -LiteralPath (Join-Path $release 'SHA256SUMS') -Encoding ascii
+    if (-not $IsolatedTest) {
+        $installer = Join-Path $release ('CDTI-Instalador-' + $Version + '-windows-x64.exe')
+        if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Instalador da versao solicitada nao encontrado.' }
+        $digest = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+        ($digest + '  ' + [IO.Path]::GetFileName($installer)) | Set-Content -LiteralPath (Join-Path $release 'SHA256SUMS') -Encoding ascii
     }
 } finally { Pop-Location }
